@@ -1,10 +1,15 @@
 """
 Entry point for Routine Orchestrator.
 
-Checks whether the venv is valid for this machine. If not (e.g. venv was built on a
-different machine and synced via Google Drive), rebuilds it and relaunches. Passes all
-CLI arguments through so Alexa voice triggers (python bootstrap.py RoutineName) work
-unchanged.
+Each computer has its own venv, in %LOCALAPPDATA%\\routine-orchestrator\\venv (since
+2026-12-25; ecosystem-core Standards Rule 23, "Where files live"). Checks whether it is
+there and works; if not, builds it, and then relaunches. Passes all CLI arguments through
+so Alexa voice triggers (python bootstrap.py RoutineName) work unchanged.
+
+Until 2026-12-25 the venv was in this folder, inside Google Drive. A venv only runs on the
+computer that built it, so starting the app on the other one deleted and rebuilt it, and
+broke it for the first. The old venv/ folder is never touched here: voice commands saved
+with "Copy CLI Command" may still name it.
 """
 
 try:
@@ -20,7 +25,6 @@ from pathlib import Path
 
 def main():
     project_root = Path(__file__).parent
-    venv_path = project_root / "venv"
     requirements_path = project_root / "requirements.txt"
     python_version_file = project_root / ".python-version"
     main_script = project_root / "Orchestrator_main_gui.py"
@@ -30,15 +34,22 @@ def main():
         sys.path.insert(0, ecosystem_core)
 
     try:
+        from shared_utils.project_paths import project_dir
         from shared_utils.venv_bootstrap import (
             check_venv_valid,
             rebuild_with_status_window,
             relaunch_with_venv,
         )
     except ImportError as exc:
-        print(f"ERROR: Could not import venv_bootstrap from ecosystem-core: {exc}")
-        print("Make sure ECOSYSTEM_CORE_PATH environment variable is set correctly.")
+        print(f"ERROR: Could not import venv_bootstrap and project_paths from ecosystem-core: {exc}")
+        print("Make sure ECOSYSTEM_CORE_PATH environment variable is set correctly and ecosystem-core is up to date.")
         sys.exit(1)
+
+    place = project_dir("routine-orchestrator", "venv")
+    if place["status"] != "success":
+        print(f"ERROR: No place for the venv on this computer: {place['error_message']}")
+        sys.exit(1)
+    venv_path = Path(place["data"]["path"])
 
     check_result = check_venv_valid(venv_path, python_version_file)
 
@@ -53,8 +64,8 @@ def main():
         rebuild_result = rebuild_with_status_window(
             venv_path,
             requirements_path,
-            "We need to update the venv/ directory because we are on a different "
-            "machine ...please wait",
+            "Setting up Routine Orchestrator on this computer. This happens once "
+            "and takes a few minutes ...please wait",
         )
 
         if rebuild_result["status"] != "success":
