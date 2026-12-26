@@ -287,9 +287,7 @@ class WindowTests(Quiet):
         here = os.path.join(os.path.expanduser("~"), "My Drive")
         self.assertEqual((data[0]["data"][0]["path"], data[1]["data"]), (os.path.join(here, "a", "b.mp3"), os.path.join(here, "s.py")))
 
-    @unittest.expectedFailure
-    def test_KNOWN_BUG_a_routine_inside_a_routine_is_found_on_the_other_computer(self):
-        """_reanchor_routine_data moves the paths of Audio and Script actions, not of Routine actions (seen 2026-12-26)."""
+    def test_a_routine_inside_a_routine_is_found_on_the_other_computer(self):
         data = [{"type": "Routine", "data": "C:/Users/Other/My Drive/Routines/x.json"}]
         self.app._reanchor_routine_data(data)
         self.assertEqual(data[0]["data"], os.path.join(os.path.expanduser("~"), "My Drive", "Routines", "x.json"))
@@ -301,14 +299,17 @@ class WindowTests(Quiet):
         self.app.edit_action()
         self.assertEqual(self.app.actions[0].data, 12)
 
-    @unittest.expectedFailure
-    def test_KNOWN_BUG_an_edited_wait_time_counts_as_unsaved(self):
-        """edit_action marks no change for Wait, Script and Routine, so closing loses the edit unasked (seen 2026-12-26)."""
-        self.app.actions = [gui.Action("Wait", 5)]
-        self.app.selected_index.set(0)
-        self.answers["input"] = "12"
-        self.app.edit_action()
-        self.assertTrue(self.app.has_unsaved_changes)
+    def test_an_edited_action_counts_as_unsaved(self):
+        for kind, old, new in (("Wait", 5, 12), ("Script", "/a/s.py", "/b/t.py"), ("Routine", "/a/x.json", "/b/y.json")):
+            with self.subTest(kind):
+                self.app.actions, self.app.has_unsaved_changes = [gui.Action(kind, old)], False
+                self.app.selected_index.set(0)
+                self.answers = {}
+                self.app.edit_action()
+                self.assertFalse(self.app.has_unsaved_changes, "a canceled dialog changes nothing")
+                self.answers = {"input": str(new), "askopenfilename": new}
+                self.app.edit_action()
+                self.assertEqual((self.app.actions[0].data, self.app.has_unsaved_changes), (new, True))
 
     # ------------------------------------------------------------ running
 
@@ -584,6 +585,18 @@ class ProgramTests(Quiet):
         self.assertTrue((self.folder / "ran.txt").exists(), said)
         self.assertEqual((self.folder / ".last_played.txt").read_text(), "a.wav")
         self.assertEqual(list(self.folder.glob("orchestrator.*")), [])
+
+    def test_a_voice_command_that_cannot_run_says_why_and_closes(self):
+        (self.folder / "Routines").mkdir()
+        (self.folder / "Routines" / "Broken.json").write_text("{")
+        (self.folder / "Routines" / "Empty.json").write_text("[]")
+        (self.folder / "orchestrator.pid").write_text("1")          # another window is running one
+        for name, why in (("Nowhere", "not found"), ("Broken", "could not be read"), ("Empty", "is empty")):
+            with self.subTest(name):
+                code, said = self.start(name)
+                self.assertEqual(code, 1, said)
+                self.assertIn(why, said)
+                self.assertTrue((self.folder / "orchestrator.pid").exists())
 
     def test_stop_leaves_the_signal_only_when_one_is_running(self):
         self.assertEqual(self.start("--stop")[0], 0)
