@@ -6,4 +6,5 @@ set "PROJ=%~dp0.."
 if not exist "%PROJ%\logs" mkdir "%PROJ%\logs"
 echo. >> "%PROJ%\logs\trigger.log"
 echo [%date% %time%] --- stop fired --- >> "%PROJ%\logs\trigger.log"
-"%PROJ%\venv\Scripts\python.exe" "%PROJ%\Orchestrator_main_gui.py" --stop >> "%PROJ%\logs\trigger.log" 2>&1
+call "%~dp0find_python.cmd"
+"%PY%" "%PROJ%\Orchestrator_main_gui.py" --stop >> "%PROJ%\logs\trigger.log" 2>&1

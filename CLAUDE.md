@@ -8,13 +8,15 @@ A GUI application for building and running automation routines — sequences of 
 - Python: 3.12.10
 - Path: `C:\Users\mperr\My Drive\Python Programs\Setting Up Python Routines`
 - GitHub: https://github.com/mperrego/routine-orchestrator
-- Activate venv: `venv\Scripts\activate` (PowerShell) or `source venv/Scripts/activate` (bash)
+- Venv: one per computer, outside Google Drive, in `%LOCALAPPDATA%\routine-orchestrator\venv` (since 2026-12-25)
+- Activate venv: `& "$env:LOCALAPPDATA\routine-orchestrator\venv\Scripts\Activate.ps1"` (PowerShell) or `source "$LOCALAPPDATA/routine-orchestrator/venv/Scripts/activate"` (bash)
 
 ## How to run
 - Run GUI: `python bootstrap.py`
 - Run routine from CLI (auto-run + auto-close): `python bootstrap.py RoutineName`
   - RoutineName matches a JSON file in `Routines/` (e.g. `PlaySilvaMeditation`)
 - bootstrap.py checks/rebuilds the venv automatically on first run per machine
+- The old `venv/` folder here stays until the Alienware's voice commands no longer name it (they may: "Copy CLI Command" writes the full path of the running Python)
 - Install dependencies (manual fallback): `pip install -r requirements.txt`
 
 ## Stack
