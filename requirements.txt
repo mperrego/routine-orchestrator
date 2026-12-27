@@ -17,6 +17,8 @@ PyChromecast==14.0.10
 pydub==0.25.1
 pygame==2.6.1
 pypiwin32==223
+# Tests only: the shared test tool (run.ps1 -Test) runs them in parallel with it. It brings pytest.
+pytest-xdist>=3.8
 pyttsx3==2.99
 pywin32==311
 requests==2.32.5
