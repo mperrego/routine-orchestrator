@@ -35,6 +35,8 @@ class Action:
     def __init__(self, action_type, data, wait_on_completion=True):
         self.type = action_type
         self.data = data 
+        # Kept from the file and saved again, but nothing reads it: every action waits for the one
+        # before it. Its checkbox did nothing and was removed (Michael, 2026-12-26).
         self.wait_on_completion = wait_on_completion
 
 class RoutineApp(ctk.CTk):
@@ -169,17 +171,36 @@ class RoutineApp(ctk.CTk):
             path += ".json"
 
         if os.path.exists(path):
-            with open(path, 'r') as f:
-                data = json.load(f)
-            self._reanchor_routine_data(data)
-            self.actions = [Action(i['type'], i['data'], i.get('wait', True)) for i in data]
+            try:
+                with open(path, 'r') as f:
+                    data = json.load(f)
+                self._reanchor_routine_data(data)
+                self.actions = [Action(i['type'], i['data'], i.get('wait', True)) for i in data]
+            except Exception as e:
+                self._close_after_failed_cli_run(f"Routine '{filename}' could not be read: {e}")
+                return
+            if not self.actions:
+                self._close_after_failed_cli_run(f"Routine '{filename}' is empty")
+                return
             self.update_display()
             self.safe_status_update(f"CLI Load: {filename}")
             
             # Start the routine automatically
             self.run_thread()
         else:
-            print(f"Error: Routine '{filename}' not found in {self.routines_dir}")
+            self._close_after_failed_cli_run(f"Routine '{filename}' not found in {self.routines_dir}")
+
+    def _close_after_failed_cli_run(self, reason):
+        """Says why nothing runs and closes after 3 seconds: nobody is at the window after a voice command (2026-12-26).
+
+        The PID and stop files are left alone: they may belong to another window that is running a routine.
+        """
+        print(f"Error: {reason}. Auto-closing in 3 seconds...")
+        self.safe_status_update(f"ERROR: {reason}")
+
+        def close():
+            pygame.mixer.quit(); self.destroy(); sys.exit(1)
+        self.after(3000, close)
         
     def setup_menu(self):
         """Initializes the top menu bar with File and Tools options."""
@@ -791,11 +812,6 @@ class RoutineApp(ctk.CTk):
 
                     ctk.CTkLabel(sub_list, text=txt, font=("Arial", 11, "italic"), text_color="#3a7ebf").pack(anchor="w")
 
-            if i > 0:
-                cb = ctk.CTkCheckBox(row_frame, text="Wait", width=80, command=lambda idx=i: self.toggle_wait(idx))
-                if a.wait_on_completion: cb.select()
-                cb.pack(side="right", padx=10)
-
 
     def edit_action(self):
         """
@@ -829,6 +845,7 @@ class RoutineApp(ctk.CTk):
             if v and v.isdigit():
                 a.data = int(v)
                 self.update_display()
+                self._mark_dirty()
                 self.safe_status_update(f"Wait updated to {v}s.")
 
         # 5. SCRIPT: Change the target Python file
@@ -843,6 +860,7 @@ class RoutineApp(ctk.CTk):
                 self.last_script_dir = os.path.dirname(f)
                 self.save_settings()
                 self.update_display()
+                self._mark_dirty()
                 self.safe_status_update(f"Script updated to {os.path.basename(f)}")
 
         # 6. ROUTINE: Change which routine is embedded
@@ -855,6 +873,7 @@ class RoutineApp(ctk.CTk):
             if f:
                 a.data = f
                 self.update_display()
+                self._mark_dirty()
                 routine_name = os.path.splitext(os.path.basename(f))[0]
                 self.safe_status_update(f"Routine updated to {routine_name}")
 
@@ -870,10 +889,6 @@ class RoutineApp(ctk.CTk):
         if 0 <= idx < len(self.actions):
             self.actions.pop(idx); self.selected_index.set(-1); self.update_display()
             self._mark_dirty()
-
-    def toggle_wait(self, i):
-        self.actions[i].wait_on_completion = not self.actions[i].wait_on_completion
-        self._mark_dirty()
 
     def run_thread(self): 
         """Pre-enables buttons on the main thread, then starts the routine."""
@@ -906,7 +921,7 @@ class RoutineApp(ctk.CTk):
                 for entry in item['data']:
                     if isinstance(entry, dict) and 'path' in entry:
                         entry['path'] = self._reanchor_path(entry['path'])
-            elif atype == 'Script' and isinstance(item.get('data'), str):
+            elif atype in ('Script', 'Routine') and isinstance(item.get('data'), str):
                 item['data'] = self._reanchor_path(item['data'])
         return data
 
