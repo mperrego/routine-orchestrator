@@ -18,6 +18,7 @@ A GUI application for building and running automation routines — sequences of 
 - bootstrap.py checks/rebuilds the venv automatically on first run per machine
 - The old `venv/` folder here stays until the Alienware's voice commands no longer name it (they may: "Copy CLI Command" writes the full path of the running Python)
 - Install dependencies (manual fallback): `pip install -r requirements.txt`
+- Tests: `powershell -NoProfile -ExecutionPolicy Bypass -File run.ps1 -Test` (`-Full` for every test), never plain `pytest`
 
 ## Stack
 Python 3.12 · customtkinter · tkinter · pygame · pydub · gTTS · pyttsx3 · pychromecast · threading · subprocess

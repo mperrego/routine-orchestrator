@@ -1,0 +1,29 @@
+{
+  "_comment": "routine-orchestrator's settings for the ONE shared test runner ($ECOSYSTEM_CORE_PATH/shared_utils/test_runner.py, Standards Rule 35, Fast test runs). Written 2026-12-27 from ecosystem-core's template; the project's own file from here on. Run: powershell -NoProfile -ExecutionPolicy Bypass -File run.ps1 -Test (add -Full before every hard stop that asks the owner something and at every phase close). An unknown key is refused; a key starting with _ is a comment.",
+  "_shared_files": "The files the tests READ rather than run; a change to any of them forces a full run. triggers/*.cmd: tests/test_bootstrap.py reads them. The three program files and src/**: tests/test_basic.py copies them to a temporary folder and runs the copy. ** crosses folders; a leading ! excludes. A new test that reads a file adds it here.",
+  "_affected_runs": "auto: affected-only runs start once a full run on this computer takes longer than affected_after_minutes. off: every run is full (the Standards Rule 33 switch).",
+  "_max_workers": "What this project may use when it runs alone; beside other projects' runs it gets less (Standards Rule 35, 7).",
+  "_full_run_policy": "on_shared_change (the default): a change to a shared file forces a full run. batch (opt-in, Standards Rule 35, Michael's D of 2026-12-12): a shared-file change mid-batch does not; the full run happens once per batch of batch_tasks finished tasks (run.ps1 -Test -TaskDone <id> counts them) when the tested copy is about to move (run.ps1 -Test -Full -Why batch), before every hard stop that asks the owner something (-Why hard_stop), at every phase close (-Why phase_close) and on a computer's first run; after a failure only the failed tests and what the fix affects run again.",
+  "project_name": "routine-orchestrator",
+  "test_paths": ["tests"],
+  "workers": "auto",
+  "max_workers": 4,
+  "distribution": "load",
+  "affected_runs": "auto",
+  "affected_after_minutes": 5,
+  "track_subprocesses": true,
+  "shared_files": [
+    "requirements.txt",
+    "pytest.ini",
+    "config/**",
+    "triggers/*.cmd",
+    "Orchestrator_main_gui.py",
+    "audio_engine.py",
+    "editors.py",
+    "src/**/*.py"
+  ],
+  "pytest_args": ["-q"],
+  "slowest_count": 25,
+  "full_run_policy": "on_shared_change",
+  "batch_tasks": 3
+}
