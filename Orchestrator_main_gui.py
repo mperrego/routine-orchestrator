@@ -35,6 +35,8 @@ class Action:
     def __init__(self, action_type, data, wait_on_completion=True):
         self.type = action_type
         self.data = data 
+        # Kept from the file and saved again, but nothing reads it: every action waits for the one
+        # before it. Its checkbox did nothing and was removed (Michael, 2026-12-26).
         self.wait_on_completion = wait_on_completion
 
 class RoutineApp(ctk.CTk):
@@ -810,11 +812,6 @@ class RoutineApp(ctk.CTk):
 
                     ctk.CTkLabel(sub_list, text=txt, font=("Arial", 11, "italic"), text_color="#3a7ebf").pack(anchor="w")
 
-            if i > 0:
-                cb = ctk.CTkCheckBox(row_frame, text="Wait", width=80, command=lambda idx=i: self.toggle_wait(idx))
-                if a.wait_on_completion: cb.select()
-                cb.pack(side="right", padx=10)
-
 
     def edit_action(self):
         """
@@ -892,10 +889,6 @@ class RoutineApp(ctk.CTk):
         if 0 <= idx < len(self.actions):
             self.actions.pop(idx); self.selected_index.set(-1); self.update_display()
             self._mark_dirty()
-
-    def toggle_wait(self, i):
-        self.actions[i].wait_on_completion = not self.actions[i].wait_on_completion
-        self._mark_dirty()
 
     def run_thread(self): 
         """Pre-enables buttons on the main thread, then starts the routine."""

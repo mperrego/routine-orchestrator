@@ -232,6 +232,20 @@ class WindowTests(Quiet):
         self.assertEqual(self.app.title(), "Routine Orchestrator - Mine")
         self.assertNotIn("showerror", self.asked)
 
+    def test_an_unticked_wait_from_an_older_routine_is_kept_and_not_shown(self):
+        path = self.folder / "Old.json"
+        path.write_text(json.dumps([{"type": "Wait", "data": 1, "wait": True}, {"type": "Wait", "data": 2, "wait": False}]))
+        self.app.load_specific_routine(str(path))
+
+        def widgets(parent):
+            for child in parent.winfo_children():
+                yield child
+                yield from widgets(child)
+        self.assertEqual([w for w in widgets(self.app.list_frame) if isinstance(w, ctk.CTkCheckBox)], [])
+        self.app.save_routine()
+        self.assertEqual([item["wait"] for item in json.loads(path.read_text())], [True, False])
+        self.assertEqual(self.asked, [])
+
     def test_a_canceled_dialog_adds_nothing(self):
         for kind in ("Announcement", "Script", "Routine"):
             self.app.add_action(kind)
