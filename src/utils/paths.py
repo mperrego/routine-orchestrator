@@ -1,11 +1,33 @@
 """Path utilities — ecosystem-shaped, promotion candidate for sync_core."""
 
+import logging
 import os
 import re
+import sys
 import time
 
 
+log = logging.getLogger(__name__)
+
 _MY_DRIVE_RE = re.compile(r'[\\/]My Drive(?=$|[\\/])')
+
+
+def _where_it_runs_now(path):
+    """ecosystem-core's project_paths.moved_path: a file of a project whose code has left Google Drive is led to its new folder.
+
+    Returns the path as it is when ecosystem-core is not there, is older than 2027-01-01, or cannot say.
+    """
+    core = os.environ.get('ECOSYSTEM_CORE_PATH')
+    if not core:
+        return path
+    try:
+        if core not in sys.path:
+            sys.path.append(core)
+        from shared_utils import project_paths
+        return project_paths.moved_path(path) if hasattr(project_paths, 'moved_path') else path
+    except Exception as exc:  # a saved path is still worth trying in Drive
+        log.warning("could not ask where %s runs now: %s", path, exc, exc_info=True)
+        return path
 
 
 def _now_ms(started):
@@ -19,6 +41,8 @@ def reanchor_my_drive_path(path, current_my_drive_root=None):
         path: absolute path string that may contain a "My Drive" segment.
         current_my_drive_root: optional override for the current machine's
             My Drive root. Defaults to "<user home>/My Drive".
+
+    A file of a project whose code has left Google Drive (2027-01-01) is led to the project's new folder when it is there.
 
     Returns a structured response per ecosystem Rule 7:
         status: 'success' | 'skipped' | 'error'
@@ -59,6 +83,7 @@ def reanchor_my_drive_path(path, current_my_drive_root=None):
             if tail
             else os.path.normpath(current_my_drive_root)
         )
+        new_path = _where_it_runs_now(new_path)
 
         return {
             'status': 'success',
