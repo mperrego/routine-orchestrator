@@ -6,7 +6,7 @@ A GUI application for building and running automation routines — sequences of 
 ## Environment
 - OS: Windows 11, PowerShell terminal inside VS Code
 - Python: 3.12.10
-- Path: `C:\Users\mperr\My Drive\Python Programs\Setting Up Python Routines`
+- Path: `C:\Dev\routine-orchestrator`
 - GitHub: https://github.com/mperrego/routine-orchestrator
 - Venv: one per computer, outside Google Drive, in `%LOCALAPPDATA%\routine-orchestrator\venv` (since 2026-12-25)
 - Activate venv: `& "$env:LOCALAPPDATA\routine-orchestrator\venv\Scripts\Activate.ps1"` (PowerShell) or `source "$LOCALAPPDATA/routine-orchestrator/venv/Scripts/activate"` (bash)
